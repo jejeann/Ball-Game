@@ -1,0 +1,120 @@
+import pygame
+import random
+import time
+
+# Inisialisasi pygame
+pygame.init()
+
+# Ukuran layar
+WIDTH = 800
+HEIGHT = 600
+win = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Tangkap Bola")
+
+# Warna
+WHITE = (255, 255, 255)
+RED = (255, 0, 0)
+BLUE = (0, 0, 255)
+BLACK = (0, 0, 0)
+
+# Font
+font = pygame.font.SysFont("Arial", 24)
+
+# Objek keranjang (player)
+basket_width = 100
+basket_height = 20
+basket_x = WIDTH // 2 - basket_width // 2
+basket_y = HEIGHT - basket_height - 10
+basket_speed = 7
+
+# Objek bola
+ball_radius = 15
+ball_x = random.randint(ball_radius, WIDTH - ball_radius)
+ball_y = 0
+ball_speed = 5
+
+# Skor
+score = 0
+missed = 0
+
+# Waktu mulai
+start_time = time.time()
+
+# Loop utama
+run = True
+clock = pygame.time.Clock()
+
+while run:
+    clock.tick(60)  # FPS
+    win.fill(WHITE)
+
+    # Event handling
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            run = False
+
+    # Gerakan keranjang
+    keys = pygame.key.get_pressed()
+    if keys[pygame.K_LEFT] and basket_x > 0:
+        basket_x -= basket_speed
+    if keys[pygame.K_RIGHT] and basket_x < WIDTH - basket_width:
+        basket_x += basket_speed
+
+    # Gerakan bola
+    ball_y += ball_speed
+
+    # Cek apakah bola jatuh ke bawah
+    if ball_y > HEIGHT:
+        missed += 1
+        ball_x = random.randint(ball_radius, WIDTH - ball_radius)
+        ball_y = 0
+        ball_speed += 0.2  # semakin cepat
+
+    # Deteksi tumbukan (bola tertangkap)
+    if basket_y < ball_y + ball_radius < basket_y + basket_height and \
+       basket_x < ball_x < basket_x + basket_width:
+        score += 1
+        ball_x = random.randint(ball_radius, WIDTH - ball_radius)
+        ball_y = 0
+        ball_speed += 0.2
+
+    # Hitung waktu
+    elapsed_time = int(time.time() - start_time)
+
+    # Gambar ke layar
+    pygame.draw.rect(win, BLUE, (basket_x, basket_y, basket_width, basket_height))
+    pygame.draw.circle(win, RED, (ball_x, ball_y), ball_radius)
+
+    # Tampilkan skor dan waktu
+    score_text = font.render(f"Skor: {score}", True, BLACK)
+    missed_text = font.render(f"Missed: {missed}", True, BLACK)
+    time_text = font.render(f"Waktu: {elapsed_time}s", True, BLACK)
+    win.blit(score_text, (10, 10))
+    win.blit(missed_text, (10, 40))
+    win.blit(time_text, (10, 70))
+
+    # Update tampilan
+    pygame.display.update()
+
+    # Kondisi game over
+    if missed >= 5:
+        win.fill(WHITE)
+        game_over = font.render("Game Over! Tekan ESC untuk keluar", True, RED)
+        final_score = font.render(f"Skor Akhir: {score}", True, BLACK)
+        win.blit(game_over, (WIDTH // 2 - 180, HEIGHT // 2 - 30))
+        win.blit(final_score, (WIDTH // 2 - 70, HEIGHT // 2 + 10))
+        pygame.display.update()
+
+        # Tunggu sampai ESC ditekan
+        waiting = True
+        while waiting:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    waiting = False
+                    run = False
+                keys = pygame.key.get_pressed()
+                if keys[pygame.K_ESCAPE]:
+                    waiting = False
+                    run = False
+
+pygame.quit()
